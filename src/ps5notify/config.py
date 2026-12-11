@@ -64,6 +64,7 @@ class Settings:
     oos_confirm_checks: int = 5
     oos_min_seconds: float = 60
     restock_cooldown: float = 300
+    protection_alert_after: int = 3
     static_chat_ids: tuple[str, ...] = ()
     subscribers_path: str = "/data/subscribers.json"
 
@@ -93,6 +94,9 @@ def load_settings(environ: dict[str, str] | None = None) -> Settings:
         raise ConfigError("OUT_OF_STOCK_MIN_SECONDS non può essere negativo.")
     if restock_cooldown < 0:
         raise ConfigError("RESTOCK_COOLDOWN_SECONDS non può essere negativo.")
+    protection_alert_after = _int(env, "PROTECTION_ALERT_AFTER", 3)
+    if protection_alert_after < 1:
+        raise ConfigError("PROTECTION_ALERT_AFTER deve essere almeno 1.")
 
     heartbeat_hour = _int(env, "HEARTBEAT_HOUR", 9)
     if not 0 <= heartbeat_hour <= 23:
@@ -143,27 +147,34 @@ def load_settings(environ: dict[str, str] | None = None) -> Settings:
         oos_confirm_checks=oos_confirm_checks,
         oos_min_seconds=oos_min_seconds,
         restock_cooldown=restock_cooldown,
+        protection_alert_after=protection_alert_after,
     )
 
 
 def _timing(
     env: dict[str, str],
 ) -> tuple[float, float, float, float, tuple[TimeWindow, ...]]:
-    """Un solo ritmo. Le vecchie variabili di finestra calda restano ignorate, senza errore."""
-    if (env.get("CHECK_INTERVAL_SECONDS") or "").strip():
-        poll_interval = _float(env, "CHECK_INTERVAL_SECONDS", 5.5)
+    """Un solo ritmo. Il vecchio esempio 5,5 s / jitter 0,5 / distanza 1,5 diventa 10 / 1 / 3."""
+    interval_raw = (env.get("CHECK_INTERVAL_SECONDS") or "").strip()
+    jitter_raw = (env.get("CHECK_JITTER_SECONDS") or "").strip()
+    gap_raw = (env.get("MIN_GAP_SECONDS") or "").strip()
+    previous_fast = (
+        interval_raw in {"", "5.5", "5.50"}
+        and jitter_raw in {"", "0.5", "0.50"}
+        and gap_raw in {"", "1.5", "1.50"}
+        and not (env.get("STAGGER_SECONDS") or "").strip()
+    )
+    if previous_fast:
+        poll_interval, poll_jitter, stagger = 10.0, 1.0, 3.0
     else:
-        poll_interval = 5.5
-    if (env.get("CHECK_JITTER_SECONDS") or "").strip():
-        poll_jitter = _float(env, "CHECK_JITTER_SECONDS", 0.5)
-    else:
-        poll_jitter = 0.5
-    if (env.get("MIN_GAP_SECONDS") or "").strip():
-        stagger = _float(env, "MIN_GAP_SECONDS", 1.5)
-    elif (env.get("STAGGER_SECONDS") or "").strip():
-        stagger = _float(env, "STAGGER_SECONDS", 1.5)
-    else:
-        stagger = 1.5
+        poll_interval = _float(env, "CHECK_INTERVAL_SECONDS", 10)
+        poll_jitter = _float(env, "CHECK_JITTER_SECONDS", 1)
+        if gap_raw:
+            stagger = _float(env, "MIN_GAP_SECONDS", 3)
+        elif (env.get("STAGGER_SECONDS") or "").strip():
+            stagger = _float(env, "STAGGER_SECONDS", 3)
+        else:
+            stagger = 3.0
     if poll_interval <= 0:
         raise ConfigError("CHECK_INTERVAL_SECONDS deve essere maggiore di zero.")
     if poll_jitter < 0:

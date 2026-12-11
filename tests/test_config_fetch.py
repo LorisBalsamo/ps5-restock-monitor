@@ -20,9 +20,10 @@ class ConfigTests(unittest.TestCase):
             ("PS5 1TB con lettore", "PS5 Digital Edition", "PS5 Pro"),
         )
         self.assertTrue(all("refurbished" not in url and "ricondizion" not in url for url in settings.urls))
-        self.assertEqual(settings.poll_interval, 5.5)
-        self.assertEqual(settings.poll_jitter, 0.5)
-        self.assertEqual(settings.stagger_seconds, 1.5)
+        self.assertEqual(settings.poll_interval, 10)
+        self.assertEqual(settings.poll_jitter, 1)
+        self.assertEqual(settings.stagger_seconds, 3)
+        self.assertEqual(settings.protection_alert_after, 3)
         self.assertEqual(settings.static_chat_ids, ())
         self.assertEqual(settings.renotify_interval, 60)
         self.assertEqual(settings.renotify_max, 3)
@@ -52,7 +53,7 @@ class ConfigTests(unittest.TestCase):
         )
         self.assertEqual(settings.urls, ("https://example.com/a", "https://example.com/b"))
         self.assertTrue(settings.heartbeat_enabled)
-        self.assertEqual(settings.poll_interval, 5.5)
+        self.assertEqual(settings.poll_interval, 10)
 
     def test_all_models_off_is_an_error(self) -> None:
         with self.assertRaises(ConfigError):
@@ -68,9 +69,21 @@ class ConfigTests(unittest.TestCase):
                 "STAGGER_SECONDS": "8",
             }
         )
-        self.assertEqual(settings.poll_interval, 5.5)
-        self.assertEqual(settings.poll_jitter, 0.5)
+        self.assertEqual(settings.poll_interval, 10)
+        self.assertEqual(settings.poll_jitter, 1)
         self.assertEqual(settings.stagger_seconds, 8)
+
+    def test_previous_fast_example_slows_to_ten_seconds(self) -> None:
+        settings = load_settings(
+            {
+                "CHECK_INTERVAL_SECONDS": "5.5",
+                "CHECK_JITTER_SECONDS": "0.5",
+                "MIN_GAP_SECONDS": "1.5",
+            }
+        )
+        self.assertEqual(settings.poll_interval, 10)
+        self.assertEqual(settings.poll_jitter, 1)
+        self.assertEqual(settings.stagger_seconds, 3)
 
     def test_check_interval_is_configurable(self) -> None:
         settings = load_settings({"CHECK_INTERVAL_SECONDS": "7", "CHECK_JITTER_SECONDS": "0.4"})

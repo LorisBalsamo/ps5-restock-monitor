@@ -42,24 +42,42 @@ class HotWindowTests(unittest.TestCase):
 
 
 class ProtectionTests(unittest.TestCase):
-    def test_one_warning_then_slower_then_gradual_recovery(self) -> None:
+    def test_isolated_503_backs_off_without_telegram_or_recovery(self) -> None:
         pace = Pace()
-        pace, delay, message = note_block(pace, base=30, maximum=900, detail="HTTP 429", when=WHEN)
+        pace, delay, message = note_block(
+            pace, base=30, maximum=900, detail="HTTP 503", when=WHEN, alert_after=3
+        )
         self.assertEqual(delay, 60)
+        self.assertIsNone(message)
+        self.assertEqual(pace.strikes, 1)
+        pace, delay, message = note_success(pace, WHEN)
+        self.assertIsNone(message)
+        self.assertEqual(pace.strikes, 0)
+        pace, delay, message = note_block(
+            pace, base=30, maximum=900, detail="HTTP 503", when=WHEN, alert_after=3
+        )
+        self.assertIsNone(message)
+        self.assertEqual(pace.strikes, 1)
+
+    def test_warning_only_after_repeated_blocks_and_recovery_follows_it(self) -> None:
+        pace = Pace()
+        for _ in range(2):
+            pace, delay, message = note_block(
+                pace, base=30, maximum=900, detail="HTTP 503", when=WHEN, alert_after=3
+            )
+            self.assertIsNone(message)
+            self.assertGreaterEqual(delay, 60)
+        pace, delay, message = note_block(
+            pace, base=30, maximum=900, detail="HTTP 503", when=WHEN, alert_after=3
+        )
         self.assertIn("bloccato temporaneamente", message or "")
-        pace, delay, message = note_block(pace, base=30, maximum=900, detail="HTTP 429", when=WHEN)
+        pace, delay, message = note_block(
+            pace, base=30, maximum=900, detail="HTTP 503", when=WHEN, alert_after=3
+        )
         self.assertIsNone(message)
-        self.assertEqual(delay, 120)
-        pace, delay, message = note_success(pace, WHEN)
-        self.assertIsNone(message)
-        self.assertEqual(delay, 60)
-        pace, delay, message = note_success(pace, WHEN)
-        self.assertIsNone(message)
-        self.assertEqual(delay, 30)
-        pace, delay, message = note_success(pace, WHEN)
-        self.assertEqual(delay, 0)
+        while pace.penalty > 0:
+            pace, delay, message = note_success(pace, WHEN)
         self.assertIn("velocità solita", message or "")
-        self.assertEqual(pace.penalty, 0)
         self.assertFalse(pace.alerted)
 
 

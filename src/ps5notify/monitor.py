@@ -169,9 +169,19 @@ class Monitor:
                 maximum=self.settings.backoff_max,
                 detail=detail,
                 when=when,
+                alert_after=self.settings.protection_alert_after,
             )
             self._global_hold = time.monotonic() + delay
-            return [pace_message] if pace_message else []
+            if pace_message:
+                return [pace_message]
+            LOG.warning(
+                "Protezione: %s, attesa circa %.0fs. Avviso Telegram non inviato (%d/%d).",
+                detail or "errore",
+                delay,
+                self._pace.strikes,
+                self.settings.protection_alert_after,
+            )
+            return []
         messages = list(decision.messages)
         if success:
             self._pace, delay, pace_message = note_success(self._pace, when)

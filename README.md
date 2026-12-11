@@ -112,7 +112,7 @@ git pull
 docker compose up -d --build
 ```
 
-Non serve modificare `.env`. Il controllo passa da solo a circa 5,5 secondi per modello, anche se nel file sono rimaste le vecchie righe dell'intervallo o delle finestre orarie. Lo stato e gli iscritti con `/start` restano nel volume Docker.
+Non serve modificare `.env` se `CHECK_INTERVAL_SECONDS` è ancora 5,5 (con jitter 0,5 e distanza 1,5): quel vecchio esempio diventa da solo 10 secondi, jitter 1 e distanza 3. Lo stato e gli iscritti con `/start` restano nel volume Docker.
 
 ## 8. Fermare
 
@@ -150,13 +150,13 @@ non devi cambiarlo: è il vecchio esempio e il monitor lo tratta come «usa i tr
 
 ## Ogni quanto controlla
 
-Ogni modello viene ricontrollato circa ogni 5,5 secondi, più o meno mezzo secondo a caso, a qualsiasi ora. Con tre modelli il sito riceve una richiesta alla volta e il giro completo dura circa 5,5 secondi. `MIN_GAP_SECONDS` (default 1,5) è il minimo tra due richieste: non partono mai attaccate.
+Ogni modello viene ricontrollato circa ogni 10 secondi, più o meno 1 secondo a caso, a qualsiasi ora. Con tre modelli il sito riceve una richiesta alla volta, circa ogni 3,3 secondi. `MIN_GAP_SECONDS` (default 3) è il minimo tra due richieste.
 
 Le vecchie variabili `POLL_INTERVAL_SECONDS`, `HOT_INTERVAL_SECONDS` e `HOT_WINDOWS` non si usano più. Se sono rimaste nel file `.env` il programma le ignora e non si blocca.
 
 La connessione verso PlayStation resta aperta e, se il sito lo consente, una pagina identica alla precedente non viene riscaricata per intero. Il messaggio Telegram parte appena lo stato cambia, prima di salvare i log e lo stato su disco.
 
-Se PlayStation risponde 403 o 429, mostra un captcha o una pagina di blocco, oppure gli errori si ripetono, il monitor rallenta da solo: prima circa 60 secondi, poi il doppio a ogni blocco, fino a un quarto d'ora. Ti scrive **un solo** messaggio, che il server potrebbe essere stato limitato. Ogni pagina che torna normale dimezza quell'attesa, finché il ritmo solito riprende. Non accorciare i tempi sotto questi default: il guadagno è piccolo e il blocco è più probabile.
+Se PlayStation risponde 403, 429 o 503, o mostra un captcha, il monitor rallenta subito: prima circa 60 secondi, poi il doppio a ogni errore di fila, fino a un quarto d'ora. Ogni 503 resta nei log. L'avviso Telegram all'amministratore parte solo dopo 3 errori di fila (`PROTECTION_ALERT_AFTER`), non al primo 503 isolato. Il messaggio «risponde di nuovo in modo normale» parte solo se quell'avviso era stato mandato. Una pagina buona azzera il conteggio e dimezza l'attesa, finché il ritmo solito riprende. Non accorciare i tempi sotto questi default: il sito ha già risposto 503 a un ritmo più stretto.
 
 Un messaggio al giorno («sono ancora acceso») è disponibile ma spento. Per accenderlo:
 
@@ -189,9 +189,10 @@ Il programma legge quindi l'HTML della pagina, dove il sito ha già inserito i d
 | `WATCH_DIGITAL` | true | PS5 Digital Edition 825 GB |
 | `WATCH_PRO` | true | PS5 Pro 2 TB |
 | `PRODUCT_URLS` | vuoto | Se lo compili con altri indirizzi, sostituisce i tre modelli |
-| `CHECK_INTERVAL_SECONDS` | 5.5 | Secondi tra un controllo e il successivo dello stesso modello, sempre |
-| `CHECK_JITTER_SECONDS` | 0.5 | Variazione casuale, in più o in meno |
-| `MIN_GAP_SECONDS` | 1.5 | Minimo tra due richieste. Il vecchio `STAGGER_SECONDS` vale ancora se questo manca |
+| `CHECK_INTERVAL_SECONDS` | 10 | Secondi tra un controllo e il successivo dello stesso modello, sempre |
+| `CHECK_JITTER_SECONDS` | 1 | Variazione casuale, in più o in meno |
+| `MIN_GAP_SECONDS` | 3 | Minimo tra due richieste. Con 3 modelli fa circa una richiesta ogni 3,3 secondi |
+| `PROTECTION_ALERT_AFTER` | 3 | Errori 403/429/503 di fila prima dell'avviso all'amministratore |
 | `RENOTIFY_INTERVAL_SECONDS` | 60 | Ogni quanti secondi ripetere l'avviso, solo se l'ultimo controllo è disponibile |
 | `RENOTIFY_MAX` | 3 | Quanti avvisi di disponibilità al massimo, primo incluso |
 | `OUT_OF_STOCK_CONFIRM_CHECKS` | 5 | Controlli esauriti di fila prima di dire «esaurita» |

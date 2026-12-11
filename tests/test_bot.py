@@ -48,11 +48,11 @@ class CommandTests(unittest.TestCase):
         self.assertTrue(is_chat_gone(TelegramError("Forbidden", status=403)))
         self.assertFalse(is_chat_gone(TelegramError("timeout", status=None)))
 
-    def test_three_models_cycle_about_every_five_seconds(self) -> None:
-        gap = request_gap(5.5, 3, 1.5)
-        self.assertGreaterEqual(gap, 1.5)
-        self.assertAlmostEqual(gap, 5.5 / 3)
-        self.assertLess(gap * 3, 6)
+    def test_three_models_cycle_about_every_ten_seconds(self) -> None:
+        gap = request_gap(10, 3, 3)
+        self.assertGreaterEqual(gap, 3)
+        self.assertAlmostEqual(gap, 10 / 3)
+        self.assertLess(gap * 3, 11)
 
 
 if __name__ == "__main__":
