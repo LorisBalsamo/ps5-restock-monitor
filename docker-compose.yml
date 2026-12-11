@@ -1,0 +1,15 @@
+services:
+  notifier:
+    build: .
+    image: ps5-restock-notifier
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      STATE_PATH: /data/state.json
+      SUBSCRIBERS_PATH: /data/subscribers.json
+    volumes:
+      - notifier-state:/data
+
+volumes:
+  notifier-state:
