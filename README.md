@@ -35,7 +35,7 @@ Tieni il telefono con il suono delle notifiche di Telegram attivo. Sul computer 
 Sul server:
 
 ```bash
-git clone https://origin.cursor.com/git/lorisbalsamo/ps5-restock-monitor.git ps5-restock
+git clone https://github.com/LorisBalsamo/ps5-restock-monitor.git ps5-restock
 cd ps5-restock
 ```
 
@@ -105,7 +105,7 @@ Durante un restock la pagina di Sony cambia da un secondo all'altro, e a volte n
 
 ## 7. Aggiornare
 
-Nella cartella del progetto (anche se l'avevi scaricata con `origin repo clone`):
+Nella cartella del progetto:
 
 ```bash
 git pull
