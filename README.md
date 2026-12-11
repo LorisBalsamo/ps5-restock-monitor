@@ -45,7 +45,7 @@ cd ps5-restock
 cp .env.example .env
 ```
 
-Apri `.env` con un editor (per esempio `nano .env`) e incolla il token. `TELEGRAM_CHAT_ID` puoi lasciarlo vuoto: chi vuole gli avvisi scrive `/start` al bot. Mettilo solo se una chat deve ricevere sempre i messaggi, compreso l'avviso di avvio del container.
+Apri `.env` con un editor (per esempio `nano .env`) e incolla il token. `TELEGRAM_CHAT_ID` puoi lasciarlo vuoto: chi vuole gli avvisi di disponibilità scrive `/start` al bot. Mettilo se vuoi una chat da amministratore: lì arrivano anche l'avviso di avvio, i rallentamenti per blocco del sito e gli altri messaggi di servizio. Quei messaggi non vanno mai a chi si è iscritto con `/start`.
 
 ```bash
 TELEGRAM_BOT_TOKEN=il-token-che-ti-ha-dato-BotFather
@@ -184,7 +184,7 @@ Il programma legge quindi l'HTML della pagina, dove il sito ha già inserito i d
 | Variabile | Default | A cosa serve |
 | --- | --- | --- |
 | `TELEGRAM_BOT_TOKEN` | vuoto | Token di @BotFather |
-| `TELEGRAM_CHAT_ID` | vuoto | Facoltativo. Una o più chat fisse, separate da virgola. Gli altri utenti mandano `/start` |
+| `TELEGRAM_CHAT_ID` | vuoto | Facoltativo. Chat fisse: avvisi stock e anche i messaggi di servizio (avvio, blocchi, errori). Chi manda `/start` riceve solo gli avvisi di disponibilità |
 | `WATCH_DISC` | true | PS5 1TB con lettore |
 | `WATCH_DIGITAL` | true | PS5 Digital Edition 825 GB |
 | `WATCH_PRO` | true | PS5 Pro 2 TB |

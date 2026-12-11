@@ -154,6 +154,27 @@ def heartbeat_message(
     return "\n".join(lines)
 
 
+def is_public_stock_alert(text: str) -> bool:
+    """Solo gli avvisi di disponibilità. Tutto il resto è un messaggio di servizio."""
+    first = text.splitlines()[0].strip() if text else ""
+    return (
+        first.startswith("DISPONIBILE:")
+        or first.startswith("Ancora disponibile:")
+        or first.startswith("Di nuovo esaurita:")
+    )
+
+
+def split_notifications(messages: list[str]) -> tuple[list[str], list[str]]:
+    public: list[str] = []
+    admin: list[str] = []
+    for text in messages:
+        if is_public_stock_alert(text):
+            public.append(text)
+        else:
+            admin.append(text)
+    return public, admin
+
+
 def _model_name(label: str | None, name: str | None) -> str:
     if label and name and label.casefold() not in name.casefold():
         return f"{label} — {name}"

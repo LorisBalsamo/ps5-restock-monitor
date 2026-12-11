@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 from ps5notify.commands import apply_command, chat_title, format_status, parse_command, state_label
 from ps5notify.config import Settings, Target
 from ps5notify.fetch import FetchError, PageClient
-from ps5notify.messages import heartbeat_message, startup_message
+from ps5notify.messages import heartbeat_message, split_notifications, startup_message
 from ps5notify.parser import parse_product_html
 from ps5notify.policy import Decision, Observation, UrlMemory, apply, prepare_loaded_memory
 from ps5notify.protection import Pace, note_block, note_success
@@ -329,17 +329,44 @@ class Monitor:
         )
 
     def _broadcast(self, messages: list[str]) -> None:
-        with self._lock:
-            targets = audience(self.settings.static_chat_ids, self._subscribers)
-        if not self.settings.telegram_bot_token or not targets:
+        public, admin = split_notifications(messages)
+        if public:
+            with self._lock:
+                targets = audience(self.settings.static_chat_ids, self._subscribers)
+            self._send_group(public, targets, drop_dynamic=True, audience_name="iscritti")
+        if admin:
+            if not self.settings.static_chat_ids:
+                for text in admin:
+                    LOG.info(
+                        "Avviso operativo solo nei log (TELEGRAM_CHAT_ID vuoto):\n%s",
+                        text,
+                    )
+            else:
+                self._send_group(
+                    admin,
+                    list(self.settings.static_chat_ids),
+                    drop_dynamic=False,
+                    audience_name="chat fisse",
+                )
+
+    def _send_group(
+        self,
+        messages: list[str],
+        chat_ids: list[str],
+        *,
+        drop_dynamic: bool,
+        audience_name: str,
+    ) -> None:
+        if not self.settings.telegram_bot_token or not chat_ids:
             for text in messages:
                 LOG.info("Telegram non configurato, messaggio non inviato:\n%s", text)
             return
         for text in messages:
-            sent, gone, failed = self._deliver(text, targets, drop_dynamic=True)
+            sent, gone, failed = self._deliver(text, chat_ids, drop_dynamic=drop_dynamic)
             LOG.info(
-                "Telegram inviato a %d chat | %s",
+                "Telegram inviato a %d %s | %s",
                 sent,
+                audience_name,
                 text.splitlines()[0] if text else "",
             )
             for chat_id, error in failed:
